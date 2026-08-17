@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>أحمد &amp; غزل — دعوة الزفاف</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Sunflower:wght@300;500;700&family=Amiri:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/tone@14.8.49/build/Tone.js"></script>
+
+<style>
+  html { scroll-behavior: smooth; }
+  body { margin:0; }
+  @keyframes spin-slow { from { transform: rotate(0deg);} to { transform: rotate(360deg);} }
+  .animate-spin-slow { animation: spin-slow 6s linear infinite; }
+  @keyframes bounce-slow { 0%,100%{transform:translateY(0);} 50%{transform:translateY(8px);} }
+  .animate-bounce-slow { animation: bounce-slow 1.8s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useEffect, useRef, useState, useCallback } = React;
+
+const GOLD = "#D4AF37";
+const BROWN = "#3E2723";
+const ROSE_CREAM = "#FFF0F3";
+const OFFWHITE = "#FAFAFA";
+
+const WEDDING_DATE = new Date("2026-08-26T20:00:00");
+const MAP_LINK = "https://maps.app.goo.gl/f4Ldain8SVtGfJ5H9";
+
+const ENVELOPE_IMG = "./envelope.jpg";
+const HERO_IMG = "./hero.jpg";
+
+/* ---------------- inline icons (no external icon package needed) ---------------- */
+const IconMusic = (props) => (
+  <svg viewBox="0 0 24 24" width={props.size||18} height={props.size||18} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
+  </svg>
+);
+const IconPause = (props) => (
+  <svg viewBox="0 0 24 24" width={props.size||18} height={props.size||18} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" />
+  </svg>
+);
+const IconMapPin = (props) => (
+  <svg viewBox="0 0 24 24" width={props.size||16} height={props.size||16} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z" /><circle cx="12" cy="10" r="3" />
+  </svg>
+);
+const IconChevronDown = (props) => (
+  <svg viewBox="0 0 24 24" width={props.size||22} height={props.size||22} fill="none" stroke={props.color||"currentColor"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
+/* ---------------- petal canvas ---------------- */
+function PetalCanvas() {
+  const canvasRef = useRef(null);
+  const petalsRef = useRef([]);
+  const rafRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    const makePetal = () => ({
+      x: Math.random() * width,
+      y: -20 - Math.random() * height,
+      size: 6 + Math.random() * 9,
+      speedY: 0.4 + Math.random() * 0.9,
+      speedX: Math.random() * 0.6 - 0.3,
+      rotation: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() - 0.5) * 0.02,
+      sway: Math.random() * 0.02 + 0.005,
+      swayOffset: Math.random() * Math.PI * 2,
+      opacity: 0.4 + Math.random() * 0.4,
+    });
+
+    petalsRef.current = Array.from({ length: 34 }, makePetal);
+
+    const drawPetal = (p) => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.globalAlpha = p.opacity;
+      ctx.beginPath();
+      ctx.fillStyle = "#C97B84";
+      ctx.moveTo(0, -p.size);
+      ctx.bezierCurveTo(p.size, -p.size, p.size, p.size, 0, p.size);
+      ctx.bezierCurveTo(-p.size, p.size, -p.size, -p.size, 0, -p.size);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const step = (t) => {
+      ctx.clearRect(0, 0, width, height);
+      petalsRef.current.forEach((p) => {
+        p.y += p.speedY;
+        p.x += p.speedX + Math.sin(t * p.sway + p.swayOffset) * 0.4;
+        p.rotation += p.rotSpeed;
+        if (p.y > height + 20) {
+          p.y = -20;
+          p.x = Math.random() * width;
+        }
+        drawPetal(p);
+      });
+      rafRef.current = requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+
+    const onResize = () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 pointer-events-none z-40"
+      style={{ mixBlendMode: "multiply" }}
+    />
+  );
+}
+
+/* ---------------- ambient music widget (Tone.js synthesized pad) ---------------- */
+function MusicWidget() {
+  const [playing, setPlaying] = useState(false);
+  const synthRef = useRef(null);
+  const loopRef = useRef(null);
+
+  const toggle = useCallback(async () => {
+    if (!synthRef.current) {
+      const reverb = new Tone.Reverb({ decay: 6, wet: 0.55 }).toDestination();
+      const synth = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: "sine" },
+        envelope: { attack: 2, decay: 1, sustain: 0.6, release: 4 },
+        volume: -18,
+      }).connect(reverb);
+      synthRef.current = synth;
+      const chords = [
+        ["C4", "E4", "G4"],
+        ["A3", "C4", "E4"],
+        ["F3", "A3", "C4"],
+        ["G3", "B3", "D4"],
+      ];
+      let i = 0;
+      loopRef.current = new Tone.Loop((time) => {
+        synth.triggerAttackRelease(chords[i % chords.length], "4n", time);
+        i++;
+      }, "2m");
+    }
+    if (!playing) {
+      await Tone.start();
+      Tone.Transport.bpm.value = 48;
+      loopRef.current.start(0);
+      Tone.Transport.start();
+      setPlaying(true);
+    } else {
+      Tone.Transport.pause();
+      setPlaying(false);
+    }
+  }, [playing]);
+
+  return (
+    <button
+      onClick={toggle}
+      aria-label={playing ? "Pause music" : "Play music"}
+      className="fixed bottom-5 right-5 z-50 w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-90"
+      style={{ backgroundColor: BROWN, color: GOLD, border: `1px solid ${GOLD}` }}
+    >
+      <span className={playing ? "animate-spin-slow" : ""}>
+        {playing ? <IconPause size={18} /> : <IconMusic size={18} />}
+      </span>
+    </button>
+  );
+}
+
+/* ---------------- envelope / hero gate ---------------- */
+function Envelope({ onOpen, opened }) {
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center transition-all duration-[1200ms] ease-in-out ${
+        opened ? "opacity-0 -translate-y-full pointer-events-none" : "opacity-100"
+      }`}
+      style={{
+        backgroundImage: `url(${ENVELOPE_IMG})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+      }}
+    >
+      <div className="absolute inset-0 bg-black/10" />
+
+      <button
+        onClick={onOpen}
+        aria-label="Open invitation"
+        className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center transition-transform duration-300 active:scale-90 hover:scale-105"
+        style={{
+          background: "radial-gradient(circle at 35% 30%, #9c3b3b, #6e1f1f 70%)",
+          boxShadow:
+            "0 10px 30px rgba(0,0,0,0.55), inset 0 -6px 10px rgba(0,0,0,0.4), inset 0 4px 8px rgba(255,255,255,0.15)",
+        }}
+      >
+        <svg viewBox="0 0 64 64" className="w-12 h-12" fill="none">
+          <g stroke={GOLD} strokeWidth="1.3" strokeLinecap="round">
+            <path d="M32 46 C22 40 16 32 16 24 C16 18 20 14 25 14 C29 14 32 17 32 21 C32 17 35 14 39 14 C44 14 48 18 48 24 C48 32 42 40 32 46 Z" fill="none" opacity="0.9"/>
+            <path d="M32 46 V54" />
+            <path d="M32 50 C 28 50 25 52 24 55" />
+            <path d="M32 50 C 36 50 39 52 40 55" />
+          </g>
+        </svg>
+      </button>
+
+      <p
+        className="relative mt-8 text-lg tracking-widest"
+        style={{ color: OFFWHITE, fontFamily: "'Amiri', serif", textShadow: "0 2px 8px rgba(0,0,0,0.6)" }}
+      >
+        اضغط لفتح الدعوة
+      </p>
+      <p className="relative mt-1 text-[11px] uppercase tracking-[0.3em]" style={{ color: "#f0e6c8", textShadow: "0 2px 6px rgba(0,0,0,0.6)" }}>
+        Tap the seal to open
+      </p>
+    </div>
+  );
+}
+
+/* ---------------- countdown ---------------- */
+function useCountdown(target) {
+  const [left, setLeft] = useState(() => Math.max(0, target - new Date()));
+  useEffect(() => {
+    const id = setInterval(() => setLeft(Math.max(0, target - new Date())), 1000);
+    return () => clearInterval(id);
+  }, [target]);
+  const d = Math.floor(left / 86400000);
+  const h = Math.floor((left / 3600000) % 24);
+  const m = Math.floor((left / 60000) % 60);
+  const s = Math.floor((left / 1000) % 60);
+  return { d, h, m, s };
+}
+
+function CountdownBlock({ value, label }) {
+  return (
+    <div
+      className="flex flex-col items-center justify-center w-16 h-20 sm:w-20 sm:h-24 rounded-lg"
+      style={{ backgroundColor: OFFWHITE, border: `1px solid ${GOLD}55` }}
+    >
+      <span
+        className="text-2xl sm:text-3xl font-semibold"
+        style={{ color: BROWN, fontFamily: "'Sunflower', sans-serif" }}
+      >
+        {String(value).padStart(2, "0")}
+      </span>
+      <span className="text-[10px] tracking-widest uppercase mt-1" style={{ color: "#9c8567" }}>
+        {label}
+      </span>
+    </div>
+  );
+}
+
+/* ---------------- section wrapper w/ scroll reveal ---------------- */
+function Reveal({ children, className }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    const io = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && setVisible(true),
+      { threshold: 0.2 }
+    );
+    if (el) io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className={`transition-all duration-1000 ease-out ${
+        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+      } ${className || ""}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Divider() {
+  return (
+    <div className="flex items-center justify-center gap-3 my-6">
+      <span className="w-10 h-px" style={{ backgroundColor: GOLD }} />
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke={GOLD} strokeWidth="1">
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="12" cy="12" r="9" opacity="0.4" />
+      </svg>
+      <span className="w-10 h-px" style={{ backgroundColor: GOLD }} />
+    </div>
+  );
+}
+
+/* ---------------- main app ---------------- */
+function WeddingInvitation() {
+  const [opened, setOpened] = useState(false);
+  const { d, h, m, s } = useCountdown(WEDDING_DATE);
+
+  useEffect(() => {
+    document.body.style.overflow = opened ? "auto" : "hidden";
+  }, [opened]);
+
+  return (
+    <div
+      className="relative w-full min-h-screen"
+      style={{ backgroundColor: ROSE_CREAM, fontFamily: "'Amiri', serif" }}
+      dir="rtl"
+    >
+      <PetalCanvas />
+      <Envelope onOpen={() => setOpened(true)} opened={opened} />
+      <MusicWidget />
+
+      {/* HERO */}
+      <section
+        className="relative min-h-screen flex flex-col items-center justify-end text-center px-6 pt-16 pb-14"
+        style={{
+          backgroundImage: `url(${HERO_IMG})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
+        <div
+          className="flex gap-2 sm:gap-3 rounded-2xl px-4 py-4"
+          style={{ backgroundColor: "rgba(255,255,255,0.82)", backdropFilter: "blur(6px)" }}
+        >
+          <CountdownBlock value={d} label="يوم" />
+          <CountdownBlock value={h} label="ساعة" />
+          <CountdownBlock value={m} label="دقيقة" />
+          <CountdownBlock value={s} label="ثانية" />
+        </div>
+
+        <div className="mt-8 animate-bounce-slow">
+          <IconChevronDown size={22} color={GOLD} />
+        </div>
+      </section>
+
+      {/* SCHEDULE */}
+      <Reveal className="px-6 py-16 max-w-md mx-auto">
+        <h2
+          className="text-2xl text-center mb-10"
+          style={{ color: BROWN, fontFamily: "'Amiri', serif" }}
+        >
+          برنامج الحفل
+        </h2>
+        <div className="relative pr-6">
+          <div
+            className="absolute top-1 bottom-1 right-2 w-px"
+            style={{ backgroundColor: `${GOLD}66` }}
+          />
+          {[
+            { time: "8:00 PM", label: "موعد الحضور" },
+            { time: "9:00 PM", label: "موعد توزيع الفواكه" },
+          ].map((item, i) => (
+            <div key={i} className="relative flex items-start gap-4 mb-8">
+              <span
+                className="absolute right-0 top-1 w-3 h-3 rounded-full translate-x-1/2"
+                style={{ backgroundColor: GOLD }}
+              />
+              <div
+                className="ml-auto w-full rounded-lg p-4"
+                style={{ backgroundColor: OFFWHITE, border: `1px solid ${GOLD}33` }}
+              >
+                <p className="text-sm tracking-widest" style={{ color: GOLD }}>
+                  {item.time}
+                </p>
+                <p className="text-lg mt-1" style={{ color: BROWN }}>
+                  {item.label}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Reveal>
+
+      {/* VENUE */}
+      <Reveal className="px-6 py-16 pb-24 text-center max-w-md mx-auto">
+        <h2 className="text-2xl mb-6" style={{ color: BROWN }}>
+          موقع الحفل
+        </h2>
+        <a
+          href={MAP_LINK}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-full transition-transform active:scale-95"
+          style={{ backgroundColor: BROWN, color: GOLD, border: `1px solid ${GOLD}` }}
+        >
+          <IconMapPin size={16} />
+          <span className="text-sm tracking-wide">فتح الموقع على الخريطة</span>
+        </a>
+      </Reveal>
+
+      <footer className="text-center pb-8 text-[11px] tracking-widest" style={{ color: "#b0937a" }}>
+        26 . 08 . 2026 — أحمد &amp; غزل
+      </footer>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<WeddingInvitation />);
+</script>
+</body>
+</html>
